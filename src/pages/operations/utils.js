@@ -1,0 +1,12 @@
+export const pad = (n) => String(n).padStart(2, "0");
+export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const dateOf = (str) => new Date(`${str}T12:00:00`);
+export const addDays = (str, n) => { const d = dateOf(str); d.setDate(d.getDate() + n); return iso(d); };
+export const monday = (str) => addDays(str, -((dateOf(str).getDay() + 6) % 7));
+export const niceDate = (str, opts = { weekday: "long", month: "long", day: "numeric" }) => dateOf(str).toLocaleDateString("en-US", opts);
+export const shortTime = (str) => str ? new Date(`2000-01-01T${str}`).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "—";
+export const fullName = (person) => [person?.first_name, person?.last_name].filter(Boolean).join(" ");
+export const SERVICE_TYPES = ["Regular", "Total", "Deep", "Move In", "Move Out", "Post Construction", "Airbnb"];
+export const EVENT_STATES = ["Draft", "Tentative", "Confirmed", "Cancelled"];
+export const blankEvent = (day) => ({ work_date: day, planning_status: "Draft", client_id: "", location_id: "", scheduled_start: "", scheduled_end: "", team_id: "", service_type: "Regular", estimated_amount: "", notes: "" });
+export const statusClass = (value) => ({ Confirmed: "confirmed", Tentative: "tentative", Draft: "draft", Cancelled: "cancelled" }[value] || "draft");

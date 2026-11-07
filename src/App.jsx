@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+
+const OPERATIONS_UI_ENABLED = import.meta.env.DEV && import.meta.env.VITE_OPERATIONS_ENABLED === "true";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 function SidebarLinksDesktop() {
@@ -10,6 +12,14 @@ function SidebarLinksDesktop() {
       <NavLink className={linkCls} to="/" end>
         Dashboard
       </NavLink>
+
+      {OPERATIONS_UI_ENABLED && (
+        <>
+          <hr className="sidebar-divider my-2" />
+          <div className="sidebar-heading">Operations · DEV</div>
+          <NavLink className={linkCls} to="/operations">Planning & Calendar</NavLink>
+        </>
+      )}
 
       <hr className="sidebar-divider my-2" />
 
@@ -79,6 +89,13 @@ function SidebarLinksOffcanvas({ pendingRef }) {
       >
         Dashboard
       </a>
+
+      {OPERATIONS_UI_ENABLED && (
+        <>
+          <div className="mt-3 mb-1 small text-uppercase text-muted fw-bold">Operations · DEV</div>
+          <a href="/operations" className={linkCls("/operations")} data-bs-dismiss="offcanvas" onClick={makeHandler("/operations")}>Planning & Calendar</a>
+        </>
+      )}
 
       <div className="mt-3 mb-1 small text-uppercase text-muted fw-bold">
         Catalogs

@@ -21,6 +21,9 @@ import ClientLocationFormPage from "./pages/ClientLocationFormPage.jsx";
 import ServiceHistoryPage from "./pages/history/ServiceHistoryPage.jsx";
 import Login from "./pages/Login.jsx";
 import "./index.css";
+import OperationsPage from "./pages/operations/OperationsPage.jsx";
+
+const OPERATIONS_UI_ENABLED = import.meta.env.DEV && import.meta.env.VITE_OPERATIONS_ENABLED === "true";
 
 const qc = new QueryClient();
 
@@ -57,6 +60,7 @@ const router = createBrowserRouter([
         path: "service-history",
         element: <ServiceHistoryPage />,
       },
+      ...(OPERATIONS_UI_ENABLED ? [{ path: "operations", element: <OperationsPage /> }] : []),
       { path: "login", element: <Login /> },
       { path: "dashboard", element: <Dashboard /> },
     ],
