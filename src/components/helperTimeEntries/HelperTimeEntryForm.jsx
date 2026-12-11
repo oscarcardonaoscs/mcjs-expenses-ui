@@ -275,32 +275,38 @@ function HelperCheckboxList({
 
           return (
             <div key={helper.id} className="col-12 col-md-6 col-lg-4">
-              <div className="form-check border rounded px-3 py-2 h-100">
-                <input
-                  id={inputId}
-                  type="checkbox"
-                  className="form-check-input ms-0 me-2"
-                  checked={selectedSet.has(helperId)}
-                  disabled={disabled}
-                  onChange={() => handleToggleHelper(helperId)}
-                />
-
-                <label
-                  htmlFor={inputId}
-                  className="form-check-label ms-2 w-100"
-                  style={{
-                    cursor: disabled ? "default" : "pointer",
-                  }}
-                >
-                  <div className="fw-semibold">{helperName}</div>
-
-                  {helper.default_work_rate ? (
-                    <small className="text-muted">
-                      Work rate: ${helper.default_work_rate}
-                    </small>
-                  ) : null}
-                </label>
-              </div>
+              <label
+                htmlFor={inputId}
+                className={`d-block border rounded px-3 py-2 h-100 ${
+                  selectedSet.has(helperId) ? "border-primary" : ""
+                }`}
+                style={{
+                  cursor: disabled ? "default" : "pointer",
+                  backgroundColor: selectedSet.has(helperId)
+                    ? "rgba(13, 110, 253, 0.06)"
+                    : undefined,
+                  opacity: disabled ? 0.65 : 1,
+                }}
+              >
+                <span className="d-flex align-items-center gap-2">
+                  <input
+                    id={inputId}
+                    type="checkbox"
+                    className="form-check-input m-0 flex-shrink-0"
+                    checked={selectedSet.has(helperId)}
+                    disabled={disabled}
+                    onChange={() => handleToggleHelper(helperId)}
+                    aria-label={helperName}
+                    style={{ cursor: disabled ? "default" : "pointer" }}
+                  />
+                  <span className="fw-semibold">{helperName}</span>
+                </span>
+                {helper.default_work_rate ? (
+                  <small className="d-block text-muted mt-1">
+                    Work rate: ${helper.default_work_rate}
+                  </small>
+                ) : null}
+              </label>
             </div>
           );
         })}
@@ -881,6 +887,25 @@ function HelperTimeEntryForm({
 
         <form onSubmit={handleSubmit}>
           <div className="row g-3">
+            {/* Work Date */}
+            <div className="col-12 col-md-6">
+              <label htmlFor="work_date" className="form-label">
+                Work Date
+              </label>
+
+              <input
+                id="work_date"
+                type="date"
+                name="work_date"
+                className="form-control"
+                value={formData.work_date}
+                onChange={handleChange}
+                disabled={loading}
+              />
+            </div>
+
+            <div className="d-none d-md-block col-md-6" aria-hidden="true" />
+
             {/* Client */}
             <div className="col-12 col-md-6">
               <label htmlFor="client_id" className="form-label">
@@ -914,16 +939,14 @@ function HelperTimeEntryForm({
                   locations.length === 0
                 }
               >
-                <option value="">
+                <option value="" disabled={locations.length === 1}>
                   {!formData.client_id
                     ? "Select a client first..."
                     : locationsLoading
                       ? "Loading locations..."
                       : locations.length === 0
                         ? "No active locations"
-                        : locations.length === 1
-                          ? locations[0].location_name
-                          : "Select location..."}
+                        : "Select location..."}
                 </option>
 
                 {locations.map((location) => (
@@ -952,23 +975,6 @@ function HelperTimeEntryForm({
                 </div>
               </div>
             ) : null}
-
-            {/* Work Date */}
-            <div className="col-12 col-md-6">
-              <label htmlFor="work_date" className="form-label">
-                Work Date
-              </label>
-
-              <input
-                id="work_date"
-                type="date"
-                name="work_date"
-                className="form-control"
-                value={formData.work_date}
-                onChange={handleChange}
-                disabled={loading}
-              />
-            </div>
 
             {/* Helpers */}
             <div className="col-12">

@@ -11,6 +11,7 @@ import "../../styles/mcj-ui.css";
 
 function HelpersPage() {
   const [helpers, setHelpers] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("active");
   const [loading, setLoading] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -94,6 +95,11 @@ function HelpersPage() {
     }
   };
 
+  const filteredHelpers = helpers.filter((helper) => {
+    if (statusFilter === "all") return true;
+    return statusFilter === "active" ? Boolean(helper.is_active) : !helper.is_active;
+  });
+
   return (
     <div className="w-100">
       <header className="mcj-page-header">
@@ -133,7 +139,10 @@ function HelpersPage() {
         />
       ) : (
         <HelpersTable
-          helpers={helpers}
+          helpers={filteredHelpers}
+          totalHelpers={helpers.length}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
           onEdit={handleEdit}
           onDelete={handleDelete}
           loading={loading}

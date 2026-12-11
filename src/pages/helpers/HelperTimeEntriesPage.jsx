@@ -12,39 +12,85 @@ import {
 } from "../../services/helperTimeEntriesService";
 import "../../styles/mcj-ui.css";
 
+function getDefaultFilters() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return {
+    date_from: `${year}-${month}-01`,
+    date_to: `${year}-${month}-${day}`,
+    helper_id: "",
+    payroll_status: "",
+  };
+}
+
 function HelperTimeEntriesPage() {
   const [entries, setEntries] = useState([]);
   const [helpers, setHelpers] = useState([]);
   const [clients, setClients] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [filters, setFilters] = useState(getDefaultFilters);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [listError, setListError] = useState("");
+  const invalidRange = Boolean(filters.date_from && filters.date_to && filters.date_from > filters.date_to);
   const [formLoading, setFormLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    Promise.all([getHelpers(), getClients()])
+      .then(([helpersData, clientsData]) => {
+        if (!active) return;
+        setHelpers(Array.isArray(helpersData) ? helpersData : []);
+        setClients(Array.isArray(clientsData) ? clientsData : []);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || "Failed to load helpers and clients.");
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const [entriesData, helpersData, clientsData] = await Promise.all([
-        getHelperTimeEntries(),
-        getHelpers(),
-        getClients(),
-      ]);
-
-      setEntries(Array.isArray(entriesData) ? entriesData : []);
-      setHelpers(Array.isArray(helpersData) ? helpersData : []);
-      setClients(Array.isArray(clientsData) ? clientsData : []);
-    } catch (err) {
-      setError(err.message || "Failed to load data.");
-    } finally {
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setEntries([]);
+    setListError("");
+    if (invalidRange) {
       setLoading(false);
+      return () => { active = false; controller.abort(); };
     }
+    setLoading(true);
+    getHelperTimeEntries(filters, { signal: controller.signal, allPages: true })
+      .then((data) => {
+        if (active) setEntries(data);
+      })
+      .catch((err) => {
+        if (active && err.name !== "AbortError") {
+          setListError(err.message || "Failed to load time entries.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; controller.abort(); };
+  }, [filters, refreshKey, invalidRange]);
+
+  const handleFilterChange = (key, value) => {
+    setFilters((current) => ({ ...current, [key]: value }));
+  };
+
+  const resetFilters = () => setFilters(getDefaultFilters());
+
+  const reloadEntries = () => {
+    setLoading(true);
+    setRefreshKey((current) => current + 1);
   };
 
   const handleNew = () => {
@@ -91,7 +137,7 @@ function HelperTimeEntriesPage() {
         await createHelperTimeEntry(payload);
       }
 
-      await loadData();
+      reloadEntries();
       setShowForm(false);
       setEditingEntry(null);
     } catch (err) {
@@ -111,10 +157,13 @@ function HelperTimeEntriesPage() {
 
     try {
       setError("");
+      setFormLoading(true);
       await deleteHelperTimeEntry(entry.id);
-      await loadData();
+      reloadEntries();
     } catch (err) {
       setError(err.message || "Failed to delete time entry.");
+    } finally {
+      setFormLoading(false);
     }
   };
 
@@ -132,7 +181,7 @@ function HelperTimeEntriesPage() {
             type="button"
             className="btn btn-primary"
             onClick={handleNew}
-            disabled={loading || formLoading}
+            disabled={loading || catalogLoading || formLoading}
           >
             <span aria-hidden="true" className="me-1">
               +
@@ -162,7 +211,11 @@ function HelperTimeEntriesPage() {
           entries={entries}
           helpers={helpers}
           loading={loading}
-          actionsDisabled={formLoading}
+          actionsDisabled={formLoading || catalogLoading}
+          filters={filters}
+          onFilterChange={handleFilterChange}
+          onResetFilters={resetFilters}
+          filterError={invalidRange ? "Date From must be on or before Date To." : listError}
           onEdit={handleEdit}
           onDelete={handleDelete}
         />
