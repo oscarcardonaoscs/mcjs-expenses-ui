@@ -93,6 +93,16 @@ function HelperPayrollPeriodForm({
     }
   }, [show, mode, payroll]);
 
+  const availableHelpers = useMemo(
+    () => mode === "edit"
+      ? helpers
+      : helpers.filter((helper) => helper.is_active === true || helper.is_active === 1),
+    [helpers, mode],
+  );
+  const canGenerate = availableHelpers.some(
+    (helper) => String(helper.id) === String(formData.helper_id),
+  );
+
   const summary = useMemo(() => {
     if (mode !== "edit" || !payroll) return null;
 
@@ -129,6 +139,8 @@ function HelperPayrollPeriodForm({
       });
       return;
     }
+
+    if (!canGenerate) return;
 
     await onGenerate({
       helper_id: Number(formData.helper_id),
@@ -180,11 +192,11 @@ function HelperPayrollPeriodForm({
                       className="form-select"
                       value={formData.helper_id}
                       onChange={handleChange}
-                      disabled={formLoading || mode === "edit"}
+                      disabled={formLoading || mode === "edit" || availableHelpers.length === 0}
                       required
                     >
                       <option value="">Select a helper</option>
-                      {helpers.map((helper) => (
+                      {availableHelpers.map((helper) => (
                         <option key={helper.id} value={helper.id}>
                           {[helper.first_name, helper.last_name]
                             .filter(Boolean)
@@ -192,6 +204,9 @@ function HelperPayrollPeriodForm({
                         </option>
                       ))}
                     </select>
+                    {mode !== "edit" && availableHelpers.length === 0 && (
+                      <div className="form-text">No active helpers available.</div>
+                    )}
                   </div>
 
                   <div className="col-12 col-md-4">
@@ -437,7 +452,7 @@ function HelperPayrollPeriodForm({
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={formLoading}
+                  disabled={formLoading || (mode !== "edit" && !canGenerate)}
                 >
                   {formLoading
                     ? "Saving..."

@@ -203,21 +203,65 @@ function HelperTimeEntriesTable({
   onEdit,
   onDelete,
   actionsDisabled = false,
+  filters,
+  onFilterChange,
+  onResetFilters,
+  filterError = "",
 }) {
   const groupedEntries = groupEntriesByDate(entries);
 
   return (
     <section className="mcj-ui-table-shell" aria-label="Helper time entries">
-      <div className="d-flex justify-content-between align-items-center gap-2 px-3 py-3 border-bottom">
-        <div>
-          <h2 className="fs-6 fw-semibold mb-1">Time Entries</h2>
-          <span className="small text-muted">
-            {entries.length} {entries.length === 1 ? "entry" : "entries"}
-          </span>
+      <div className="px-3 py-3 border-bottom">
+        <div className="d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <h2 className="fs-6 fw-semibold mb-1">Time Entries</h2>
+            <span className="small text-muted" aria-live="polite">
+              {loading ? "Loading..." : filterError ? "—" : `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`}
+            </span>
+          </div>
+          {filters && (
+            <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onResetFilters} disabled={actionsDisabled}>
+              Reset
+            </button>
+          )}
         </div>
+        {filters && (
+          <div className="row g-2 mt-2">
+            <div className="col-6 col-lg-3">
+              <label htmlFor="time-entry-date-from" className="form-label small mb-1">Date From</label>
+              <input id="time-entry-date-from" type="date" className="form-control form-control-sm" value={filters.date_from} onChange={(e) => onFilterChange("date_from", e.target.value)} disabled={actionsDisabled} />
+            </div>
+            <div className="col-6 col-lg-3">
+              <label htmlFor="time-entry-date-to" className="form-label small mb-1">Date To</label>
+              <input id="time-entry-date-to" type="date" className="form-control form-control-sm" value={filters.date_to} onChange={(e) => onFilterChange("date_to", e.target.value)} disabled={actionsDisabled} />
+            </div>
+            <div className="col-6 col-lg-3">
+              <label htmlFor="time-entry-helper" className="form-label small mb-1">Helper</label>
+              <select id="time-entry-helper" className="form-select form-select-sm" value={filters.helper_id} onChange={(e) => onFilterChange("helper_id", e.target.value)} disabled={actionsDisabled}>
+                <option value="">All Helpers</option>
+                {helpers.map((helper) => (
+                  <option key={helper.id} value={String(helper.id)}>
+                    {[helper.first_name, helper.last_name].filter(Boolean).join(" ")}{helper.is_active === false ? " (Inactive)" : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-6 col-lg-3">
+              <label htmlFor="time-entry-payroll" className="form-label small mb-1">Payroll Status</label>
+              <select id="time-entry-payroll" className="form-select form-select-sm" value={filters.payroll_status} onChange={(e) => onFilterChange("payroll_status", e.target.value)} disabled={actionsDisabled}>
+                <option value="">All</option>
+                <option value="Assigned">Assigned</option>
+                <option value="Unassigned">Unassigned</option>
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
-      {loading ? (
+      {filterError ? (
+        <div className="p-4 text-danger" role="alert">{filterError}</div>
+      ) : loading ? (
         <div className="p-4 text-muted" role="status">
           Loading time entries...
         </div>

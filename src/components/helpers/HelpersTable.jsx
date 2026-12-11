@@ -136,7 +136,15 @@ function HelperActions({ helper, onEdit, onDelete, disabled = false }) {
   );
 }
 
-function HelpersTable({ helpers = [], onEdit, onDelete, loading = false }) {
+function HelpersTable({
+  helpers = [],
+  totalHelpers = helpers.length,
+  statusFilter = "all",
+  onStatusFilterChange,
+  onEdit,
+  onDelete,
+  loading = false,
+}) {
   if (loading) {
     return (
       <section className="mcj-ui-panel p-4" role="status">
@@ -147,18 +155,42 @@ function HelpersTable({ helpers = [], onEdit, onDelete, loading = false }) {
 
   return (
     <section className="mcj-ui-table-shell" aria-label="Helpers list">
-      <div className="d-flex justify-content-between align-items-center px-3 py-3 border-bottom">
+      <div className="d-flex flex-wrap gap-3 justify-content-between align-items-center px-3 py-3 border-bottom">
         <div>
           <h2 className="fw-semibold fs-6 mb-1">Helpers List</h2>
           <span className="small text-muted">
-            {helpers.length} {helpers.length === 1 ? "helper" : "helpers"}
+            {helpers.length} of {totalHelpers} {totalHelpers === 1 ? "helper" : "helpers"}
           </span>
+        </div>
+        <div className="d-flex flex-column gap-1">
+          <span className="small text-muted">Status</span>
+          <div className="btn-group btn-group-sm" role="group" aria-label="Filter helpers by status">
+            {[
+              { value: "active", label: "Active" },
+              { value: "inactive", label: "Inactive" },
+              { value: "all", label: "All" },
+            ].map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                className={`btn ${statusFilter === value ? "btn-primary" : "btn-outline-secondary"}`}
+                aria-pressed={statusFilter === value}
+                onClick={() => onStatusFilterChange?.(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {helpers.length === 0 ? (
         <div className="text-center text-muted small p-4">
-          No helpers found.
+          {statusFilter === "active"
+            ? "No active helpers found."
+            : statusFilter === "inactive"
+              ? "No inactive helpers found."
+              : "No helpers found."}
         </div>
       ) : (
         <>
